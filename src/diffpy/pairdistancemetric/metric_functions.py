@@ -16,10 +16,12 @@
 
 import json
 import warnings
+from pathlib import Path
 
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import minimize
+from scipy.spatial.distance import pdist
 
 
 def get_approximating_function_parameters_optimized(
@@ -139,8 +141,57 @@ def get_approximating_function_parameters_optimized(
     return params
 
 
-# FIXME: In progress...
-def get_approximating_function(
+def get_approximating_function(distance_list, af_params, decay, p_norm):
+    """Given parameters for the approximating function at distance r=1,
+    compute the full approximating function for the distance list.
+
+    Parameters
+    ----------
+    distance_list: Two-column array of peak positions rs and
+                   magnitudes ms.
+    af_params: Dictionary of the parameters A_i and t_i given by
+               get_approximating_function_parameters_optimized().
+    decay: Weights the peak magnitudes by ms/rs^decay.
+    p_norm: The Lp norm to normalize the magnitudes ms by.
+
+    Returns
+    -------
+    f_approx: Two-column array of the discontinuities of the
+              approximating function and the values it takes.
+    """
+    rs = distance_list[:, 0]
+    ms = distance_list[:, 1]
+
+    # Reweight and normalize multiplicities
+    ms = ms / rs**decay
+
+    # Construct the approximating function
+    N = len(af_params.keys()) // 2
+    As = np.array([af_params[f"A{i}"] for i in range(N)])
+    ts = np.array([af_params[f"t{i}"] for i in range(N)])
+
+    x_breaks = np.outer(np.concatenate([1.0 - ts[::-1], 1.0 + ts]), rs).ravel(
+        order="F"
+    )
+    df_approx = np.outer(
+        np.concatenate(
+            [np.diff(As[::-1], prepend=0.0), np.diff(As, append=0.0)]
+        ),
+        ms,
+    ).ravel(order="F")
+
+    idx_sorted = np.argsort(x_breaks, kind="stable")
+    f_approx = np.column_stack(
+        [x_breaks[idx_sorted], np.cumsum(df_approx[idx_sorted])]
+    )
+
+    # Fix floating point errors
+    f_approx[-1:, 1] = 0
+    f_approx = np.maximum(f_approx, 0)
+    return f_approx
+
+
+def get_approximating_function_from_distance_list(
     distance_list,
     p_norm=1,
     pieces=3,
@@ -151,12 +202,44 @@ def get_approximating_function(
     rtol=1e-6,
     atol=1e-8,
 ):
+    """Compute the full approximating function for the distance list.
+    Each entry in the distance list is converted to a Gaussian, which is
+    then approximated as a piecewise constant function.
 
+    Parameters
+    ----------
+    distance_list: Two-column array of peak positions rs and
+                   magnitudes ms.
+    p_norm: The Lp norm the minimization for the approximating function
+            is done over. Default 1.
+    pieces: The number of pieces N is related to the number of
+            discontinuities (2N) allowed in the approximating function.
+            Default 3.
+    decay: Weights the peak magnitudes by ms/rs^decay. Default 2.
+    sigma: The width of the target Gaussian function at r=1. Default 1.
+    save_params: Boolean flag for saving the computed approximating
+                 function parameters. Default True.
+    maxiter: The maximum number of iterations to use in the minimization.
+             Default 2500.
+    rtol: The relative tolerance for convergence. Default 1e-6.
+    atol: The absolute tolerance for convergence. Default 1e-8.
+
+    Returns
+    -------
+    f_approx: Two-column array of the discontinuities of the
+              approximating function and the values it takes.
+    """
     key_order = ["p_norm", "pieces", "decay", "sigma"]
     pieces = round_to_int(pieces, "pieces")
 
     params = None
-    with open("saved_params.json") as fh:
+
+    json_file_name = "saved_params.json"
+    json_path = Path(json_file_name)
+    json_path.touch(exist_ok=True)
+    if json_path.stat().st_size == 0:
+        json_path.write_text("{}")
+    with open(json_file_name) as fh:
         d_json = json.load(fh)
 
         query = [p_norm, pieces, decay, sigma]
@@ -177,7 +260,9 @@ def get_approximating_function(
     if match is not None:
         params = match
     else:
-        pass
+        params = get_approximating_function_parameters_optimized(
+            p_norm, pieces, sigma, maxiter, atol
+        )
 
         if save_params:
             new_entry = [
@@ -186,6 +271,83 @@ def get_approximating_function(
             d_json.update(new_entry)
             with open("saved_params.json", "w") as wf:
                 json.dump(d_json, wf, indent=2)
+
+    f_approx = get_approximating_function(
+        distance_list, af_params=params, decay=decay, p_norm=p_norm
+    )
+    return f_approx
+
+
+def get_approximating_function_from_structure(
+    ase_structure,
+    bin_decimals=3,
+    p_norm=1,
+    pieces=3,
+    decay=2,
+    sigma=1,
+    save_params=False,
+    maxiter=2500,
+    rtol=1e-6,
+    atol=1e-8,
+):
+    """Compute the full approximating function for the structure.
+
+    Each pair distance in the structure is converted to a Gaussian, which is
+    then approximated as a piecewise constant function.
+
+    Parameters
+    ----------
+    ase_structure: An Atoms object from the Atomic Simulation Environment
+                   (ASE) package.
+    bin_decimals: Distances separated by less than bin_decimals in the
+                  structure are grouped in the same bin of distances.
+                  Default 3 (i.e. 0.001).
+    p_norm: The Lp norm the minimization for the approximating function
+            is done over. Default 1.
+    pieces: The number of pieces N is related to the number of
+            discontinuities (2N) allowed in the approximating function.
+            Default 3.
+    decay: Weights the peak magnitudes by ms/rs^decay. Default 2.
+    sigma: The width of the target Gaussian function at r=1. Default 1.
+    save_params: Boolean flag for saving the computed approximating
+                 function parameters. Default False.
+    maxiter: The maximum number of iterations to use in the minimization.
+             Default 2500.
+    rtol: The relative tolerance for convergence. Default 1e-6.
+    atol: The absolute tolerance for convergence. Default 1e-8.
+
+    Returns
+    -------
+    f_approx: Two-column array of the discontinuities of the
+              approximating function and the values it takes.
+    """
+    rs, ms = np.unique(
+        np.round(pdist(ase_structure.get_positions()), bin_decimals),
+        return_counts=True,
+    )
+    distance_list = np.column_stack([rs, ms])
+    f_approx = get_approximating_function_from_distance_list(
+        distance_list,
+        p_norm=p_norm,
+        pieces=pieces,
+        decay=decay,
+        sigma=sigma,
+        save_params=save_params,
+        maxiter=maxiter,
+        rtol=rtol,
+        atol=atol,
+    )
+    return f_approx
+
+
+# FIXME: In progress...
+def get_metric_for_distance_list():
+    pass
+
+
+# FIXME: In progress...
+def get_metric_for_structure():
+    pass
 
 
 def round_to_int(param, param_name):

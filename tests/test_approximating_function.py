@@ -4,6 +4,7 @@ from scipy.integrate import quad
 from scipy.optimize import minimize
 
 from diffpy.pairdistancemetric.metric_functions import (  # noqa
+    get_approximating_function,
     get_approximating_function_parameters_optimized,
 )
 
@@ -197,3 +198,49 @@ def test_getting_approximating_function_parameters():
         get_approximating_function_parameters_optimized(
             p_norm=1, pieces=1.1, sigma=0.1
         )
+
+
+get_af_cases = {
+    "empty": (
+        np.empty((0, 2)),
+        0,
+        np.empty((0, 2)),
+    ),
+    "peak at r=5, m=2": (
+        np.array([[5.0, 2.0]]),
+        0,
+        [[4.0, 1.0], [4.5, 2.0], [5.5, 1.0], [6.0, 0.0]],
+    ),
+    "peak at r=5, m=2 with decay=1": (
+        np.array([[5.0, 2.0]]),
+        1,
+        [[4.0, 0.2], [4.5, 0.4], [5.5, 0.2], [6.0, 0.0]],
+    ),
+    "(overlapping) peaks at rs=[5,6,7] with magnitude ms=[1,2,1]": (
+        np.array([[5.0, 1.0], [6.0, 2.0], [7.0, 1.0]]),
+        0,
+        [
+            [4.0, 0.5],
+            [4.5, 1.0],
+            [4.8, 2.0],
+            [5.4, 3.0],
+            [5.5, 2.5],
+            [5.6, 3.0],
+            [6.0, 2.5],
+            [6.3, 3.0],
+            [6.6, 2.0],
+            [7.2, 1.0],
+            [7.7, 0.5],
+            [8.4, 0.0],
+        ],
+    ),
+}
+
+
+@pytest.mark.parametrize("distance_list, decay, target", get_af_cases.values())
+def test_getting_approximating_function(distance_list, decay, target):
+    af_params = {"A0": 1.0, "A1": 0.5, "t0": 0.1, "t1": 0.2}
+    f = get_approximating_function(
+        distance_list, af_params=af_params, decay=decay, p_norm=1
+    )
+    np.testing.assert_allclose(f, target, atol=1e-3)

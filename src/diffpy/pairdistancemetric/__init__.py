@@ -16,7 +16,12 @@
 sets."""
 
 from diffpy.pairdistancemetric.metric_functions import (  # noqa
+    get_approximating_function,
+    get_approximating_function_from_distance_list,
+    get_approximating_function_from_structure,
     get_approximating_function_parameters_optimized,
+    get_metric_for_distance_list,
+    get_metric_for_structure,
 )
 
 # package version

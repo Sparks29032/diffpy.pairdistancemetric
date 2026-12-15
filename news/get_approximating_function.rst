@@ -1,6 +1,7 @@
 **Added:**
 
 * Functions added to get the piecewise constant approximating function of a Gaussian with arbitrary width sigma.
+* Functions added to get the metric approximating function for a distance list.
 
 **Changed:**
 
