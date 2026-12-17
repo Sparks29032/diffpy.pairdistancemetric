@@ -496,7 +496,6 @@ def get_metric_for_structures(
     return metric
 
 
-# FIXME: Needs tests...
 def get_distance_list_from_structure(ase_structure, bin_decimals):
     """
 
@@ -521,7 +520,6 @@ def get_distance_list_from_structure(ase_structure, bin_decimals):
     return distance_list
 
 
-# FIXME: Needs tests...
 def get_normalized_integrand(f_approx, p_norm):
     """Normalize the integrand f_approx(r)/r^(1/p) so its Lp norm is 1.
 
@@ -542,7 +540,6 @@ def get_normalized_integrand(f_approx, p_norm):
     return I_normed
 
 
-# FIXME: Needs tests...
 def round_to_int(param, param_name):
     param_rounded = int(np.rint(param))
     if param != param_rounded:
