@@ -191,13 +191,14 @@ def get_approximating_function(distance_list, af_params, decay, p_norm):
     return f_approx
 
 
+# FIXME: Needs tests...
 def get_approximating_function_from_distance_list(
     distance_list,
     p_norm=1,
     pieces=3,
     decay=2,
     sigma=1,
-    save_params=True,
+    save_params=False,
     maxiter=2500,
     rtol=1e-6,
     atol=1e-8,
@@ -218,7 +219,7 @@ def get_approximating_function_from_distance_list(
     decay: Weights the peak magnitudes by ms/rs^decay. Default 2.
     sigma: The width of the target Gaussian function at r=1. Default 1.
     save_params: Boolean flag for saving the computed approximating
-                 function parameters. Default True.
+                 function parameters. Default False.
     maxiter: The maximum number of iterations to use in the minimization.
              Default 2500.
     rtol: The relative tolerance for convergence. Default 1e-6.
@@ -278,6 +279,7 @@ def get_approximating_function_from_distance_list(
     return f_approx
 
 
+# FIXME: Needs tests...
 def get_approximating_function_from_structure(
     ase_structure,
     bin_decimals=3,
@@ -321,11 +323,9 @@ def get_approximating_function_from_structure(
     f_approx: Two-column array of the discontinuities of the
               approximating function and the values it takes.
     """
-    rs, ms = np.unique(
-        np.round(pdist(ase_structure.get_positions()), bin_decimals),
-        return_counts=True,
+    distance_list = get_distance_list_from_structure(
+        ase_structure, bin_decimals
     )
-    distance_list = np.column_stack([rs, ms])
     f_approx = get_approximating_function_from_distance_list(
         distance_list,
         p_norm=p_norm,
@@ -340,16 +340,209 @@ def get_approximating_function_from_structure(
     return f_approx
 
 
-# FIXME: In progress...
-def get_metric_for_distance_list():
-    pass
+# FIXME: Needs tests...
+def get_metric_for_distance_lists(
+    distance_list_1,
+    distance_list_2,
+    p_norm=1,
+    pieces=3,
+    decay=2,
+    sigma=1,
+    save_params=True,
+    maxiter=2500,
+    rtol=1e-6,
+    atol=1e-8,
+):
+    """Compute distance list metric between the two distance lists.
+
+    Parameters
+    ----------
+    distance_list_1: Two-column array of peak positions rs and
+                     magnitudes ms.
+    distance_list_2: Two-column array of peak positions rs and
+                     magnitudes ms.
+    p_norm: The Lp norm the distance list metric is computed in.
+            The approximating function is also minimized using this norm.
+            Default 1.
+    pieces: The number of pieces N is related to the number of
+            discontinuities (2N) allowed in the approximating function.
+            Default 3.
+    decay: Weights the peak magnitudes by ms/rs^decay. Default 2.
+    sigma: The width of the target Gaussian function for the approximating
+           function at r=1. Default 1.
+    save_params: Boolean flag for saving the computed approximating
+                 function parameters. Default False.
+    maxiter: The maximum number of iterations to use in the minimization.
+             Default 2500.
+    rtol: The relative tolerance for convergence. Default 1e-6.
+    atol: The absolute tolerance for convergence. Default 1e-8.
+
+    Returns
+    -------
+    f_approx: Two-column array of the discontinuities of the
+              approximating function and the values it takes.
+    """
+    f_approx_1 = get_approximating_function_from_distance_list(
+        distance_list_1,
+        p_norm=p_norm,
+        pieces=pieces,
+        decay=decay,
+        sigma=sigma,
+        save_params=save_params,
+        maxiter=maxiter,
+        rtol=rtol,
+        atol=atol,
+    )
+    f_approx_2 = get_approximating_function_from_distance_list(
+        distance_list_2,
+        p_norm=p_norm,
+        pieces=pieces,
+        decay=decay,
+        sigma=sigma,
+        save_params=save_params,
+        maxiter=maxiter,
+        rtol=rtol,
+        atol=atol,
+    )
+
+    # Get normalized integrand
+    I1 = get_normalized_integrand(f_approx_1, p_norm)
+    I2 = get_normalized_integrand(f_approx_2, p_norm)
+
+    n1 = len(f_approx_1)
+    n2 = len(f_approx_2)
+
+    # S_\Phi is the discontinuity matrix and \Phi the flattened list
+    log_SPhi = np.log(I1[:, 0])[None, :] - np.log(I2[::-1, 0])[:, None]
+    idx_SPhi = np.argsort(log_SPhi.ravel(order="F"), kind="stable")
+    log_Phi = log_SPhi.ravel(order="F")[idx_SPhi]
+
+    # C vector weights contributions at each discontinuity
+    Cright = np.tile(np.append(I1[::-1, 1], 0)[:, None], (1, n2 + 1))
+    Cleft = np.tile(np.insert(I2[:, 1], 0, 0)[None, :], (n1 + 1, 1))
+    C = np.diff(np.diff(np.abs(Cright - Cleft) ** p_norm, axis=1), axis=0)
+
+    # Minimization of metric done at each discontinity
+    J = np.cumsum(C.ravel(order="F")[idx_SPhi])
+    Jmin = np.cumsum(np.concatenate([[2], J[:-1] * np.diff(log_Phi)])).min()
+    metric = Jmin ** (1 / p_norm)
+    return metric
 
 
-# FIXME: In progress...
-def get_metric_for_structure():
-    pass
+# FIXME: Needs tests...
+def get_metric_for_structures(
+    ase_structure_1,
+    ase_structure_2,
+    bin_decimals=3,
+    p_norm=1,
+    pieces=3,
+    decay=2,
+    sigma=1,
+    save_params=True,
+    maxiter=2500,
+    rtol=1e-6,
+    atol=1e-8,
+):
+    """Compute distance list metric between the two distance lists.
+
+    Parameters
+    ----------
+    ase_structure_1: An Atoms object from the Atomic Simulation Environment
+                     (ASE) package.
+    ase_structure_2: An Atoms object from the Atomic Simulation Environment
+                     (ASE) package.
+    bin_decimals: Distances separated by less than bin_decimals in the
+                  structure are grouped in the same bin of distances.
+                  Default 3 (i.e. 0.001).
+    p_norm: The Lp norm the distance list metric is computed in.
+            The approximating function is also minimized using this norm.
+            Default 1.
+    pieces: The number of pieces N is related to the number of
+            discontinuities (2N) allowed in the approximating function.
+            Default 3.
+    decay: Weights the peak magnitudes by ms/rs^decay. Default 2.
+    sigma: The width of the target Gaussian function for the approximating
+           function at r=1. Default 1.
+    save_params: Boolean flag for saving the computed approximating
+                 function parameters. Default False.
+    maxiter: The maximum number of iterations to use in the minimization.
+             Default 2500.
+    rtol: The relative tolerance for convergence. Default 1e-6.
+    atol: The absolute tolerance for convergence. Default 1e-8.
+
+    Returns
+    -------
+    f_approx: Two-column array of the discontinuities of the
+              approximating function and the values it takes.
+    """
+    distance_list_1 = get_distance_list_from_structure(
+        ase_structure_1, bin_decimals
+    )
+    distance_list_2 = get_distance_list_from_structure(
+        ase_structure_2, bin_decimals
+    )
+    metric = get_metric_for_distance_lists(
+        distance_list_1,
+        distance_list_2,
+        p_norm=p_norm,
+        pieces=pieces,
+        decay=decay,
+        sigma=sigma,
+        save_params=save_params,
+        maxiter=maxiter,
+        rtol=rtol,
+        atol=atol,
+    )
+    return metric
 
 
+# FIXME: Needs tests...
+def get_distance_list_from_structure(ase_structure, bin_decimals):
+    """
+
+    Parameters
+    ----------
+    ase_structure: An Atoms object from the Atomic Simulation Environment
+                   (ASE) package.
+    bin_decimals: Distances separated by less than bin_decimals in the
+                  structure are grouped in the same bin of distances.
+                  Default 3 (i.e. 0.001).
+
+    Returns
+    -------
+    distance_list: Two-column array of peak positions rs and
+                   magnitudes ms.
+    """
+    rs, ms = np.unique(
+        np.round(pdist(ase_structure.get_positions()), bin_decimals),
+        return_counts=True,
+    )
+    distance_list = np.column_stack([rs, ms])
+    return distance_list
+
+
+# FIXME: Needs tests...
+def get_normalized_integrand(f_approx, p_norm):
+    """Normalize the integrand f_approx(r)/r^(1/p) so its Lp norm is 1.
+
+    Parameters
+    ----------
+    f_approx: The approximating function f_approx(r) as a two-column list
+              of its discontinuities r and values taken (on right).
+    p_norm: The Lp norm the normalization is taken over.
+
+    Returns
+    -------
+    I_normed: The normalized integrand.
+    """
+    I_normed = f_approx.copy()
+    I_normed[:, 1] = I_normed[:, 1] / (
+        np.diff(np.log(I_normed[:, 0])) @ I_normed[:-1, 1] ** p_norm
+    ) ** (1 / p_norm)
+    return I_normed
+
+
+# FIXME: Needs tests...
 def round_to_int(param, param_name):
     param_rounded = int(np.rint(param))
     if param != param_rounded:
