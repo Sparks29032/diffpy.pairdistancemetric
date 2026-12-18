@@ -18,19 +18,19 @@ from diffpy.pairdistancemetric.metric_functions import (  # noqa
         ([], np.empty((0, 3)), np.empty((0, 2))),
         # Water with 109.5 degree bond angle and 1 (Angstrom) separation.
         (
-            "OHH",
+            "H2O",
             [
                 [0, 0, 0],
                 [1, 0, 0],
                 [np.cos(np.radians(109.5)), np.sin(np.radians(109.5)), 0],
             ],
-            [[1.0, 2], [1.633, 1]],
+            [[1.0, 2], [2 * np.sin(np.radians(109.5) / 2), 1]],
         ),
         # Water with 109.5 degree bond angle and...
         # ...1.0001 and 0.9999 (Angstrom) separation.
         # Setting decimals=3 should bin them together.
         (
-            "OHH",
+            "H2O",
             [
                 [0, 0, 0],
                 [1.0001, 0, 0],
@@ -40,14 +40,16 @@ from diffpy.pairdistancemetric.metric_functions import (  # noqa
                     0,
                 ],
             ],
-            [[1.0, 2], [1.633, 1]],
+            [[1.0, 2], [2 * np.sin(np.radians(109.5) / 2), 1]],
         ),
     ],
 )
 def test_get_distance_list_from_structure(elements, positions, target):
     atoms = Atoms(elements, positions=positions)
     np.testing.assert_allclose(
-        get_distance_list_from_structure(atoms, bin_decimals=3), target
+        get_distance_list_from_structure(atoms, bin_decimals=3),
+        target,
+        atol=1e-3,
     )
 
 

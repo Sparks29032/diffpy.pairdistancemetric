@@ -1,10 +1,15 @@
+import json
+
 import numpy as np
 import pytest
+from ase import Atoms
 from scipy.integrate import quad
 from scipy.optimize import minimize
 
 from diffpy.pairdistancemetric.metric_functions import (  # noqa
     get_approximating_function,
+    get_approximating_function_from_distance_list,
+    get_approximating_function_from_structure,
     get_approximating_function_parameters_optimized,
 )
 
@@ -244,3 +249,193 @@ def test_getting_approximating_function(distance_list, decay, target):
         distance_list, af_params=af_params, decay=decay, p_norm=1
     )
     np.testing.assert_allclose(f, target, atol=1e-3)
+
+
+def test_saving_params(tmp_path, monkeypatch):
+    p_norms = [1, 2]
+
+    monkeypatch.chdir(tmp_path)
+    json_path = tmp_path / "saved_params.json"
+    json_path.write_text("{}")
+
+    for idx, p_norm in enumerate(p_norms):
+        get_approximating_function_from_distance_list(
+            np.array([[1.0, 2.0], [1.633, 1.0]]),
+            p_norm=p_norm,
+            pieces=3,
+            decay=0,
+            sigma=1,
+            save_params=True,
+        )
+        saved_params = json.loads(json_path.read_text())
+        assert len(saved_params) == idx + 1
+        for entry, p_norm_saved in zip(saved_params, p_norms):
+            assert entry["keys"] == {
+                "p_norm": p_norm_saved,
+                "pieces": 3,
+                "decay": 0,
+                "sigma": 1,
+            }
+            assert entry["params"] == pytest.approx(
+                get_approximating_function_parameters_optimized(
+                    p_norm_saved, 3, 1, 2500, 1e-8
+                )
+            )
+
+
+@pytest.mark.parametrize("p_norm", [1, 2])
+@pytest.mark.parametrize(
+    "distance_list",
+    [
+        # Water with 109.5 degree bond angle.
+        np.array([[1, 2], [2 * np.sin(np.radians(109.5) / 2), 1]]),
+        # Water with 65 degree bond angle (to test overlapping peaks).
+        np.array([[1.0, 2.0], [2 * np.sin(np.radians(65) / 2), 1.0]]),
+        # BCC cube.
+        np.array(
+            [[np.sqrt(3) / 2, 8], [1, 12], [np.sqrt(2), 12], [np.sqrt(3), 4]]
+        ),
+        # FCC cube.
+        np.array(
+            [
+                [np.sqrt(2) / 2, 36],
+                [1, 15],
+                [np.sqrt(6) / 2, 24],
+                [np.sqrt(2), 12],
+                [np.sqrt(3), 4],
+            ]
+        ),
+    ],
+)
+def test_getting_f_approx_from_distance_list(
+    p_norm, distance_list, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
+    pieces = 3
+    sigma = 0.1
+    params = get_approximating_function_parameters_optimized(
+        p_norm, pieces, sigma
+    )
+    As = np.array([params[f"A{i}"] for i in range(pieces)])
+    ts = np.array([params[f"t{i}"] for i in range(pieces)])
+    rs, ms = distance_list.T
+
+    # Build f_approx directly by applying the staircase function to each peak
+    x_breaks = np.sort(
+        np.outer(np.concatenate([1 - ts[::-1], 1 + ts]), rs).ravel()
+    )
+    x_centers = (x_breaks[:-1] + x_breaks[1:]) / 2
+    y_unscaled = np.abs(x_centers[:, None] / rs - 1)
+    y_scaled = np.select(
+        [y_unscaled < ts[i] for i in range(pieces)], As, default=0.0
+    )
+    target = np.column_stack([x_breaks, np.append(y_scaled @ ms, 0.0)])
+
+    f_approx = get_approximating_function_from_distance_list(
+        distance_list, p_norm=p_norm, pieces=3, decay=0, sigma=0.1
+    )
+    np.testing.assert_allclose(f_approx, target, atol=1e-8)
+
+
+@pytest.mark.parametrize("p_norm", [1, 2])
+@pytest.mark.parametrize(
+    "ase_structure, distance_list",
+    [
+        # H2O with 109.5 degree angle.
+        (
+            Atoms(
+                "H2O",
+                positions=[
+                    [0, 0, 0],
+                    [1, 0, 0],
+                    [np.cos(np.radians(109.5)), np.sin(np.radians(109.5)), 0],
+                ],
+            ),
+            np.array([[1, 2], [2 * np.sin(np.radians(109.5) / 2), 1]]),
+        ),
+        # H2O with 65 degree angle.
+        (
+            Atoms(
+                "H2O",
+                positions=[
+                    [0, 0, 0],
+                    [1, 0, 0],
+                    [np.cos(np.radians(65)), np.sin(np.radians(65)), 0],
+                ],
+            ),
+            np.array([[1.0, 2.0], [2 * np.sin(np.radians(65) / 2), 1.0]]),
+        ),
+        # BCC cube.
+        (
+            Atoms(
+                "H9",
+                positions=[
+                    [0, 0, 0],
+                    [1, 0, 0],
+                    [0, 1, 0],
+                    [0, 0, 1],
+                    [1, 1, 0],
+                    [1, 0, 1],
+                    [0, 1, 1],
+                    [1, 1, 1],
+                    [1 / 2, 1 / 2, 1 / 2],
+                ],
+            ),
+            np.array(
+                [
+                    [np.sqrt(3) / 2, 8],
+                    [1, 12],
+                    [np.sqrt(2), 12],
+                    [np.sqrt(3), 4],
+                ]
+            ),
+        ),
+        # FCC cube.
+        (
+            Atoms(
+                "H14",
+                positions=[
+                    [0, 0, 0],
+                    [1, 0, 0],
+                    [0, 1, 0],
+                    [0, 0, 1],
+                    [1, 1, 0],
+                    [1, 0, 1],
+                    [0, 1, 1],
+                    [1, 1, 1],
+                    [1 / 2, 1 / 2, 0],
+                    [1 / 2, 0, 1 / 2],
+                    [0, 1 / 2, 1 / 2],
+                    [1 / 2, 1 / 2, 1],
+                    [1 / 2, 1, 1 / 2],
+                    [1, 1 / 2, 1 / 2],
+                ],
+            ),
+            np.array(
+                [
+                    [np.sqrt(2) / 2, 36],
+                    [1, 15],
+                    [np.sqrt(6) / 2, 24],
+                    [np.sqrt(2), 12],
+                    [np.sqrt(3), 4],
+                ]
+            ),
+        ),
+    ],
+)
+def test_getting_f_approx_from_structure(
+    p_norm, ase_structure, distance_list, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
+    from_structure = get_approximating_function_from_structure(
+        ase_structure,
+        bin_decimals=8,
+        p_norm=p_norm,
+        pieces=3,
+        decay=0,
+        sigma=0.1,
+    )
+    from_list = get_approximating_function_from_distance_list(
+        distance_list, p_norm=p_norm, pieces=3, decay=0, sigma=0.1
+    )
+    np.testing.assert_allclose(from_structure, from_list, atol=1e-8)

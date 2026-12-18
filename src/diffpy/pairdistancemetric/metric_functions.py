@@ -191,7 +191,6 @@ def get_approximating_function(distance_list, af_params, decay, p_norm):
     return f_approx
 
 
-# FIXME: Needs tests...
 def get_approximating_function_from_distance_list(
     distance_list,
     p_norm=1,
@@ -241,7 +240,7 @@ def get_approximating_function_from_distance_list(
     if json_path.stat().st_size == 0:
         json_path.write_text("{}")
     with open(json_file_name) as fh:
-        d_json = json.load(fh)
+        d_json = json.load(fh) or []
 
         query = [p_norm, pieces, decay, sigma]
         match = next(
@@ -266,10 +265,9 @@ def get_approximating_function_from_distance_list(
         )
 
         if save_params:
-            new_entry = [
-                {"keys": {dict(zip(key_order, query))}, "params": params}
-            ]
-            d_json.update(new_entry)
+            d_json.append(
+                {"keys": dict(zip(key_order, query)), "params": params}
+            )
             with open("saved_params.json", "w") as wf:
                 json.dump(d_json, wf, indent=2)
 
@@ -279,7 +277,6 @@ def get_approximating_function_from_distance_list(
     return f_approx
 
 
-# FIXME: Needs tests...
 def get_approximating_function_from_structure(
     ase_structure,
     bin_decimals=3,
