@@ -337,7 +337,6 @@ def get_approximating_function_from_structure(
     return f_approx
 
 
-# FIXME: Needs tests...
 def get_metric_for_distance_lists(
     distance_list_1,
     distance_list_2,
@@ -410,7 +409,7 @@ def get_metric_for_distance_lists(
     n2 = len(f_approx_2)
 
     # S_\Phi is the discontinuity matrix and \Phi the flattened list
-    log_SPhi = np.log(I1[:, 0])[None, :] - np.log(I2[::-1, 0])[:, None]
+    log_SPhi = np.log(I2[:, 0])[None, :] - np.log(I1[::-1, 0])[:, None]
     idx_SPhi = np.argsort(log_SPhi.ravel(order="F"), kind="stable")
     log_Phi = log_SPhi.ravel(order="F")[idx_SPhi]
 
@@ -422,11 +421,10 @@ def get_metric_for_distance_lists(
     # Minimization of metric done at each discontinity
     J = np.cumsum(C.ravel(order="F")[idx_SPhi])
     Jmin = np.cumsum(np.concatenate([[2], J[:-1] * np.diff(log_Phi)])).min()
-    metric = Jmin ** (1 / p_norm)
+    metric = max(Jmin, 0.0) ** (1 / p_norm)
     return metric
 
 
-# FIXME: Needs tests...
 def get_metric_for_structures(
     ase_structure_1,
     ase_structure_2,
@@ -493,7 +491,7 @@ def get_metric_for_structures(
     return metric
 
 
-def get_distance_list_from_structure(ase_structure, bin_decimals):
+def get_distance_list_from_structure(ase_structure, bin_decimals=8):
     """
 
     Parameters
@@ -502,7 +500,7 @@ def get_distance_list_from_structure(ase_structure, bin_decimals):
                    (ASE) package.
     bin_decimals: Distances separated by less than bin_decimals in the
                   structure are grouped in the same bin of distances.
-                  Default 3 (i.e. 0.001).
+                  Default 8 (i.e. 1e-8).
 
     Returns
     -------
