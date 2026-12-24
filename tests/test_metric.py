@@ -6,9 +6,9 @@ from ase import Atoms
 
 from diffpy.pairdistancemetric.metric_functions import (
     get_approximating_function_from_distance_list,
-    get_metric_for_distance_lists,
-    get_metric_for_structures,
+    get_distance_list_metric,
     get_normalized_integrand,
+    get_structure_metric,
 )
 
 __water_dl__ = np.array([[1, 2], [2 * np.sin(np.radians(109.5) / 2), 1]])
@@ -136,7 +136,7 @@ def test_metric_for_distance_lists(
     target = J[: len(discontinuities)].min() ** (1 / p_norm)
 
     # Check that the metric function computes the same minimum
-    metric = get_metric_for_distance_lists(
+    metric = get_distance_list_metric(
         distance_list_1.copy(),
         distance_list_2.copy(),
         p_norm=p_norm,
@@ -172,7 +172,7 @@ def test_metric_for_structures(
 ):
     monkeypatch.chdir(tmp_path)
     # Check that the distance list and structure metric match
-    structure_metric = get_metric_for_structures(
+    structure_metric = get_structure_metric(
         ase_structure_1,
         ase_structure_2,
         bin_decimals=8,
@@ -180,10 +180,10 @@ def test_metric_for_structures(
         pieces=3,
         decay=2,
         sigma=0.1,
-        atol=1e-8,
         save_params=False,
+        atol=1e-8,
     )
-    dl_metric = get_metric_for_distance_lists(
+    dl_metric = get_distance_list_metric(
         distance_list_1,
         distance_list_2,
         p_norm=p_norm,
@@ -255,7 +255,7 @@ def test_matlab_comparison(
         (distance_list_1, distance_list_2),
         (distance_list_2, distance_list_1),
     ]:
-        metric = get_metric_for_distance_lists(
+        metric = get_distance_list_metric(
             dl_i,
             dl_j,
             p_norm=p_norm,

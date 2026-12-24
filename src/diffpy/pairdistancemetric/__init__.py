@@ -20,8 +20,8 @@ from diffpy.pairdistancemetric.metric_functions import (  # noqa
     get_approximating_function_from_distance_list,
     get_approximating_function_from_structure,
     get_approximating_function_parameters_optimized,
-    get_metric_for_distance_lists,
-    get_metric_for_structures,
+    get_distance_list_metric,
+    get_structure_metric,
 )
 
 # package version

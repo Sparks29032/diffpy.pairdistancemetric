@@ -337,7 +337,7 @@ def get_approximating_function_from_structure(
     return f_approx
 
 
-def get_metric_for_distance_lists(
+def get_distance_list_metric(
     distance_list_1,
     distance_list_2,
     p_norm=1,
@@ -425,7 +425,7 @@ def get_metric_for_distance_lists(
     return metric
 
 
-def get_metric_for_structures(
+def get_structure_metric(
     ase_structure_1,
     ase_structure_2,
     bin_decimals=3,
@@ -476,7 +476,7 @@ def get_metric_for_structures(
     distance_list_2 = get_distance_list_from_structure(
         ase_structure_2, bin_decimals
     )
-    metric = get_metric_for_distance_lists(
+    metric = get_distance_list_metric(
         distance_list_1,
         distance_list_2,
         p_norm=p_norm,
