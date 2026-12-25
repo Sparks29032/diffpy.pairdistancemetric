@@ -131,6 +131,10 @@ def _get_approximating_function_parameters(
     return params
 
 
+# Tests approximating function parameters match the ones from the paper...
+# ...and test the optimized approximating function method...
+# ...(ts computed from As) matches the parameters produced by the...
+# ...original method (As and ts both optimized).
 def test_getting_approximating_function_parameters():
     # Known result from Ran's Matlab code
     L1_norm_target = {
@@ -153,8 +157,8 @@ def test_getting_approximating_function_parameters():
     for p_norm in [1, 2, 10]:
         for pieces in [1, 2, 3]:
             for sigma in [1, np.e]:
-                # Test the optimized method with half the parameters gives
-                # the same result
+                # Test the optimized method with half the parameters gives...
+                # ...the same result
                 params = _get_approximating_function_parameters(
                     p_norm=p_norm, pieces=pieces, sigma=sigma, ftol=1e-50
                 )
@@ -185,8 +189,8 @@ def test_getting_approximating_function_parameters():
                         sigma * unscaled[f"t{i}"], scaled[f"t{i}"]
                     )
 
-    # Test that errors are thrown when p_norm<1, sigma<=0, pieces<1,
-    # or pieces is not integer
+    # Test that errors are thrown when p_norm<1, sigma<=0, pieces<1...
+    # ...or pieces is not integer
     with pytest.raises(ValueError):
         get_approximating_function_parameters_optimized(
             p_norm=0, pieces=1, sigma=0.1
@@ -205,23 +209,31 @@ def test_getting_approximating_function_parameters():
         )
 
 
-get_af_cases = {
-    "empty": (
+# Test that the approximating function is computed...
+# ...correctly from a distance list...
+# ...comparing to what we expect analytically
+af_cases = [
+    # Case 1: empty list
+    (
         np.empty((0, 2)),
         0,
         np.empty((0, 2)),
     ),
-    "peak at r=5, m=2": (
+    # Case 2: peak at r=5, multiplicity 2
+    (
         np.array([[5.0, 2.0]]),
         0,
         [[4.0, 1.0], [4.5, 2.0], [5.5, 1.0], [6.0, 0.0]],
     ),
-    "peak at r=5, m=2 with decay=1": (
+    # Case 3: peak at r=5, multiplicity 2, decay parameter 1
+    (
         np.array([[5.0, 2.0]]),
         1,
         [[4.0, 0.2], [4.5, 0.4], [5.5, 0.2], [6.0, 0.0]],
     ),
-    "(overlapping) peaks at rs=[5,6,7] with magnitude ms=[1,2,1]": (
+    # Case 4: (overlapping) peaks at rs=[5,6,7]...
+    # ...with multiplicities ms=[1,2,1]
+    (
         np.array([[5.0, 1.0], [6.0, 2.0], [7.0, 1.0]]),
         0,
         [
@@ -239,10 +251,10 @@ get_af_cases = {
             [8.4, 0.0],
         ],
     ),
-}
+]
 
 
-@pytest.mark.parametrize("distance_list, decay, target", get_af_cases.values())
+@pytest.mark.parametrize("distance_list, decay, target", af_cases)
 def test_getting_approximating_function(distance_list, decay, target):
     af_params = {"A0": 1.0, "A1": 0.5, "t0": 0.1, "t1": 0.2}
     f = get_approximating_function(
@@ -251,6 +263,7 @@ def test_getting_approximating_function(distance_list, decay, target):
     np.testing.assert_allclose(f, target, atol=1e-3)
 
 
+# Test the computed parameters are saved in a file correctly
 def test_saving_params(tmp_path, monkeypatch):
     p_norms = [1, 2]
 
@@ -285,17 +298,20 @@ def test_saving_params(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("p_norm", [1, 2])
 @pytest.mark.parametrize(
+    # Test that the approximating function is computed...
+    # ...correctly from a distance list in the user-facing function...
+    # ...comparing to what we expect analytically
     "distance_list",
     [
-        # Water with 109.5 degree bond angle.
+        # Case 1: water with 109.5 degree bond angle
         np.array([[1, 2], [2 * np.sin(np.radians(109.5) / 2), 1]]),
-        # Water with 65 degree bond angle (to test overlapping peaks).
+        # Case 2: water with 65 degree bond angle (to test overlapping peaks)
         np.array([[1.0, 2.0], [2 * np.sin(np.radians(65) / 2), 1.0]]),
-        # BCC cube.
+        # Case 3: BCC cube
         np.array(
             [[np.sqrt(3) / 2, 8], [1, 12], [np.sqrt(2), 12], [np.sqrt(3), 4]]
         ),
-        # FCC cube.
+        # Case 4: FCC cube
         np.array(
             [
                 [np.sqrt(2) / 2, 36],
@@ -339,9 +355,11 @@ def test_getting_f_approx_from_distance_list(
 
 @pytest.mark.parametrize("p_norm", [1, 2])
 @pytest.mark.parametrize(
+    # Check the approximating function obtained from the structure...
+    # ...matches the one computed from the distance list
     "ase_structure, distance_list",
     [
-        # H2O with 109.5 degree angle.
+        # Case 1: H2O with 109.5 degree angle
         (
             Atoms(
                 "H2O",
@@ -353,7 +371,7 @@ def test_getting_f_approx_from_distance_list(
             ),
             np.array([[1, 2], [2 * np.sin(np.radians(109.5) / 2), 1]]),
         ),
-        # H2O with 65 degree angle.
+        # Case 2: H2O with 65 degree angle
         (
             Atoms(
                 "H2O",
@@ -365,7 +383,7 @@ def test_getting_f_approx_from_distance_list(
             ),
             np.array([[1.0, 2.0], [2 * np.sin(np.radians(65) / 2), 1.0]]),
         ),
-        # BCC cube.
+        # Case 3: BCC cube
         (
             Atoms(
                 "H9",
@@ -390,7 +408,7 @@ def test_getting_f_approx_from_distance_list(
                 ]
             ),
         ),
-        # FCC cube.
+        # Case 4: FCC cube
         (
             Atoms(
                 "H14",

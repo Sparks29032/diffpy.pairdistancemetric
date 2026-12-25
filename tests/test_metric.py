@@ -69,13 +69,20 @@ _fcc_struct_ = Atoms(
 
 @pytest.mark.parametrize("p_norm", [1, 2])
 @pytest.mark.parametrize(
+    # Test the distance list metric is minimal
     "distance_list_1, distance_list_2",
     [
+        # Case 1: water with bcc
         (_water_dl, _bcc_dl),
+        # Case 2: water with fcc
         (_water_dl, _fcc_dl),
+        # Case 3: bcc with fcc
         (_bcc_dl, _fcc_dl),
+        # Case 4: structure with itself (water)
         (_water_dl, _water_dl),
+        # Case 5: structure with itself (bcc)
         (_bcc_dl, _bcc_dl),
+        # Case 6: structure with itself (fcc)
         (_fcc_dl, _fcc_dl),
     ],
 )
@@ -151,13 +158,20 @@ def test_metric_for_distance_lists(
 
 @pytest.mark.parametrize("p_norm", [1, 2])
 @pytest.mark.parametrize(
+    # Test the structure metric matches the distance list metric
     "ase_structure_1, ase_structure_2, distance_list_1, distance_list_2",
     [
+        # Case 1: water with bcc
         (_water_struct_, _bcc_struct_, _water_dl, _bcc_dl),
+        # Case 2: water with fcc
         (_water_struct_, _fcc_struct_, _water_dl, _fcc_dl),
+        # Case 3: bcc with fcc
         (_bcc_struct_, _fcc_struct_, _bcc_dl, _fcc_dl),
+        # Case 4: structure with itself (water)
         (_water_struct_, _water_struct_, _water_dl, _water_dl),
+        # Case 5: structure with itself (bcc)
         (_bcc_struct_, _bcc_struct_, _bcc_dl, _bcc_dl),
+        # Case 6: structure with itself (fcc)
         (_fcc_struct_, _fcc_struct_, _fcc_dl, _fcc_dl),
     ],
 )
