@@ -211,7 +211,9 @@ def test_getting_approximating_function_parameters():
 
 # Test that the approximating function is computed...
 # ...correctly from a distance list...
-# ...comparing to what we expect analytically
+# ...comparing to what we expect analytically...
+# ...tuples are the distance list, the decay parameter tau,...
+# ...and the target, analytically computed, distance list.
 af_cases = [
     # Case 1: empty list
     (
@@ -263,7 +265,7 @@ def test_getting_approximating_function(distance_list, decay, target):
     np.testing.assert_allclose(f, target, atol=1e-3)
 
 
-# Test the computed parameters are saved in a file correctly
+# Test the computed parameters are saved in a file correctly.
 def test_saving_params(tmp_path, monkeypatch):
     p_norms = [1, 2]
 
@@ -300,7 +302,9 @@ def test_saving_params(tmp_path, monkeypatch):
 @pytest.mark.parametrize(
     # Test that the approximating function is computed...
     # ...correctly from a distance list in the user-facing function...
-    # ...comparing to what we expect analytically
+    # ...`get_approximating_function_from_distance_list()`...
+    # ...comparing to what we expect in the already-tested...
+    # ...`get_approximating_function()`.
     "distance_list",
     [
         # Case 1: water with 109.5 degree bond angle
@@ -356,7 +360,7 @@ def test_getting_f_approx_from_distance_list(
 @pytest.mark.parametrize("p_norm", [1, 2])
 @pytest.mark.parametrize(
     # Check the approximating function obtained from the structure...
-    # ...matches the one computed from the distance list
+    # ...matches the one computed from the distance list.
     "ase_structure, distance_list",
     [
         # Case 1: H2O with 109.5 degree angle

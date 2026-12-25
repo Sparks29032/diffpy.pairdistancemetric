@@ -15,10 +15,10 @@ from diffpy.pairdistancemetric.metric_functions import (  # noqa
     # Check the distance list is computed from structure properly
     "elements, positions, target",
     [
-        # Case 1: no atoms
+        # Case 1: no atoms, no distance list
         ([], np.empty((0, 3)), np.empty((0, 2))),
         # Case 2: water with 109.5 degree bond angle and...
-        # ... 1 (Angstrom) separation
+        # ... 1 (Angstrom) separation, two separated peaks
         (
             "H2O",
             [
@@ -30,7 +30,7 @@ from diffpy.pairdistancemetric.metric_functions import (  # noqa
         ),
         # Case 3: water with 109.5 degree bond angle and...
         # ...1.0001 and 0.9999 (Angstrom) separation...
-        # ...setting decimals=3 should bin them together
+        # ...setting decimals=3 should bin them together, two peaks
         (
             "H2O",
             [
@@ -61,18 +61,18 @@ def test_get_distance_list_from_structure(elements, positions, target):
     "f_approx, p_norm, target",
     [
         # Case 1: L1 with discontinuities at e^0, e^1, e^2 (dlogx=1,1)...
-        # ...normalization is just the L1 norm.
+        # ...normalization is just the L1 norm
         (
             np.column_stack([np.exp([0, 1, 2]), [3, 4, 0]]),
             1,
             [3 / 7, 4 / 7, 0],
         ),
         # Case 2: L2 with discontinuities at e^0, e^1, e^2 (dlogx=1,1)...
-        # ...normalization is just the L2 norm.
+        # ...normalization is just the L2 norm
         (np.column_stack([np.exp([0, 1, 2]), [3, 4, 0]]), 2, [0.6, 0.8, 0]),
         # Case 3: L1 with discontinuities at e^0, e^1, e^3 (dlogx=1,2)...
         # ...and f_approx magnitudes of 3, 4, 0...
-        # ...L1 norm is 3*1+4*2=11.
+        # ...L1 norm is 3*1+4*2=11
         (
             np.column_stack([np.exp([0, 1, 3]), [3, 4, 0]]),
             1,
