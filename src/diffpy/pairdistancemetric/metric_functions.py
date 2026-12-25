@@ -232,30 +232,31 @@ def get_approximating_function_from_distance_list(
     key_order = ["p_norm", "pieces", "decay", "sigma"]
     pieces = round_to_int(pieces, "pieces")
 
-    params = None
+    match = None
 
-    json_file_name = "saved_params.json"
-    json_path = Path(json_file_name)
-    json_path.touch(exist_ok=True)
-    if json_path.stat().st_size == 0:
-        json_path.write_text("{}")
-    with open(json_file_name) as fh:
-        d_json = json.load(fh) or []
+    if save_params:
+        json_file_name = "approximating_function_params.json"
+        json_path = Path(json_file_name)
+        json_path.touch(exist_ok=True)
+        if json_path.stat().st_size == 0:
+            json_path.write_text("{}")
+        with open(json_file_name) as fh:
+            d_json = json.load(fh) or []
 
-        query = [p_norm, pieces, decay, sigma]
-        match = next(
-            (
-                entry["params"]
-                for entry in d_json
-                if np.allclose(
-                    [entry["keys"][key] for key in key_order],
-                    query,
-                    rtol=rtol,
-                    atol=atol,
-                )
-            ),
-            None,
-        )
+            query = [p_norm, pieces, decay, sigma]
+            match = next(
+                (
+                    entry["params"]
+                    for entry in d_json
+                    if np.allclose(
+                        [entry["keys"][key] for key in key_order],
+                        query,
+                        rtol=rtol,
+                        atol=atol,
+                    )
+                ),
+                None,
+            )
 
     if match is not None:
         params = match
@@ -268,7 +269,7 @@ def get_approximating_function_from_distance_list(
             d_json.append(
                 {"keys": dict(zip(key_order, query)), "params": params}
             )
-            with open("saved_params.json", "w") as wf:
+            with open("approximating_function_params.json", "w") as wf:
                 json.dump(d_json, wf, indent=2)
 
     f_approx = get_approximating_function(

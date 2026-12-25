@@ -255,7 +255,7 @@ def test_saving_params(tmp_path, monkeypatch):
     p_norms = [1, 2]
 
     monkeypatch.chdir(tmp_path)
-    json_path = tmp_path / "saved_params.json"
+    json_path = tmp_path / "approximating_function_params.json"
     json_path.write_text("{}")
 
     for idx, p_norm in enumerate(p_norms):
@@ -267,9 +267,9 @@ def test_saving_params(tmp_path, monkeypatch):
             sigma=1,
             save_params=True,
         )
-        saved_params = json.loads(json_path.read_text())
-        assert len(saved_params) == idx + 1
-        for entry, p_norm_saved in zip(saved_params, p_norms):
+        approximating_function_params = json.loads(json_path.read_text())
+        assert len(approximating_function_params) == idx + 1
+        for entry, p_norm_saved in zip(approximating_function_params, p_norms):
             assert entry["keys"] == {
                 "p_norm": p_norm_saved,
                 "pieces": 3,
