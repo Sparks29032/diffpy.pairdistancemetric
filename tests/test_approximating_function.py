@@ -14,7 +14,7 @@ from diffpy.pairdistancemetric.metric_functions import (  # noqa
 )
 
 
-def __get_approximating_function_parameters__(
+def _get_approximating_function_parameters(
     p_norm, pieces: int, sigma, maxiter=2500, ftol=1e-8
 ):
     """Get the amplitudes A_i and interval cutoffs t_i of the constant
@@ -155,7 +155,7 @@ def test_getting_approximating_function_parameters():
             for sigma in [1, np.e]:
                 # Test the optimized method with half the parameters gives
                 # the same result
-                params = __get_approximating_function_parameters__(
+                params = _get_approximating_function_parameters(
                     p_norm=p_norm, pieces=pieces, sigma=sigma, ftol=1e-50
                 )
                 params_optimized = (

@@ -11,11 +11,11 @@ from diffpy.pairdistancemetric.metric_functions import (
     get_structure_metric,
 )
 
-__water_dl__ = np.array([[1, 2], [2 * np.sin(np.radians(109.5) / 2), 1]])
-__bcc_dl__ = np.array(
+_water_dl = np.array([[1, 2], [2 * np.sin(np.radians(109.5) / 2), 1]])
+_bcc_dl = np.array(
     [[np.sqrt(3) / 2, 8], [1, 12], [np.sqrt(2), 12], [np.sqrt(3), 4]]
 )
-__fcc_dl__ = np.array(
+_fcc_dl = np.array(
     [
         [np.sqrt(2) / 2, 36],
         [1, 15],
@@ -24,7 +24,7 @@ __fcc_dl__ = np.array(
         [np.sqrt(3), 4],
     ]
 )
-__water_struct__ = Atoms(
+_water_struct_ = Atoms(
     "H2O",
     positions=[
         [0, 0, 0],
@@ -32,7 +32,7 @@ __water_struct__ = Atoms(
         [np.cos(np.radians(109.5)), np.sin(np.radians(109.5)), 0],
     ],
 )
-__bcc_struct__ = Atoms(
+_bcc_struct_ = Atoms(
     "H9",
     positions=[
         [0, 0, 0],
@@ -46,7 +46,7 @@ __bcc_struct__ = Atoms(
         [1 / 2, 1 / 2, 1 / 2],
     ],
 )
-__fcc_struct__ = Atoms(
+_fcc_struct_ = Atoms(
     "H14",
     positions=[
         [0, 0, 0],
@@ -71,12 +71,12 @@ __fcc_struct__ = Atoms(
 @pytest.mark.parametrize(
     "distance_list_1, distance_list_2",
     [
-        (__water_dl__, __bcc_dl__),
-        (__water_dl__, __fcc_dl__),
-        (__bcc_dl__, __fcc_dl__),
-        (__water_dl__, __water_dl__),
-        (__bcc_dl__, __bcc_dl__),
-        (__fcc_dl__, __fcc_dl__),
+        (_water_dl, _bcc_dl),
+        (_water_dl, _fcc_dl),
+        (_bcc_dl, _fcc_dl),
+        (_water_dl, _water_dl),
+        (_bcc_dl, _bcc_dl),
+        (_fcc_dl, _fcc_dl),
     ],
 )
 def test_metric_for_distance_lists(
@@ -153,12 +153,12 @@ def test_metric_for_distance_lists(
 @pytest.mark.parametrize(
     "ase_structure_1, ase_structure_2, distance_list_1, distance_list_2",
     [
-        (__water_struct__, __bcc_struct__, __water_dl__, __bcc_dl__),
-        (__water_struct__, __fcc_struct__, __water_dl__, __fcc_dl__),
-        (__bcc_struct__, __fcc_struct__, __bcc_dl__, __fcc_dl__),
-        (__water_struct__, __water_struct__, __water_dl__, __water_dl__),
-        (__bcc_struct__, __bcc_struct__, __bcc_dl__, __bcc_dl__),
-        (__fcc_struct__, __fcc_struct__, __fcc_dl__, __fcc_dl__),
+        (_water_struct_, _bcc_struct_, _water_dl, _bcc_dl),
+        (_water_struct_, _fcc_struct_, _water_dl, _fcc_dl),
+        (_bcc_struct_, _fcc_struct_, _bcc_dl, _fcc_dl),
+        (_water_struct_, _water_struct_, _water_dl, _water_dl),
+        (_bcc_struct_, _bcc_struct_, _bcc_dl, _bcc_dl),
+        (_fcc_struct_, _fcc_struct_, _fcc_dl, _fcc_dl),
     ],
 )
 def test_metric_for_structures(
