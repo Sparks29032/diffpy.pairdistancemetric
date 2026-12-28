@@ -7,18 +7,18 @@ name = "diffpy.pairdistancemetric"
 dynamic=['version', 'dependencies']
 authors = [
   {name='Simon Billinge', email='sbillinge@ucsb.edu'},
-  {name='Andrew Yang', email='ayang2@caltech'},
+  {name='Andrew Yang', email='ayang2@caltech.edu'},
   {name='Ran Gu', email='rgu@nankai.edu.cn'},
 ]
 maintainers = [
   {name='Simon Billinge', email='sbillinge@ucsb.edu'},
-  {name='Andrew Yang', email='ayang2@caltech'},
+  {name='Andrew Yang', email='ayang2@caltech.edu'},
   {name='Ran Gu', email='rgu@nankai.edu.cn'},
 ]
 description = "A distance metric between two distance lists between pairs of point-sets"
 keywords = ['PDF', 'pair distribution function', 'distance metric', 'pair distances']
 readme = "README.rst"
-requires-python = ">=3.12, <3.15"
+requires-python = ">=3.13, <3.16"
 classifiers = [
         'Development Status :: 5 - Production/Stable',
         'Environment :: Console',
